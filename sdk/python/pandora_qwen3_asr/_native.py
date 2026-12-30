@@ -12,7 +12,7 @@ import pandora_runtime
 from .errors import (
     ASRError,
     BackendError,
-    InvalidInputError,
+    InputError,
     ModelLoadError,
     UnsupportedFeatureError,
 )
@@ -44,6 +44,15 @@ class PQ3ASRAudioInputStruct(ctypes.Structure):
     ]
 
 
+class PQ3ASRLoadOptionsStruct(ctypes.Structure):
+    _fields_ = [
+        ("model_file", ctypes.c_char_p),
+        ("mmproj_file", ctypes.c_char_p),
+        ("async_init", ctypes.c_int32),
+        ("load_threads", ctypes.c_uint32),
+    ]
+
+
 class PQ3ASROptionsStruct(ctypes.Structure):
     _fields_ = [
         ("language", ctypes.c_char_p),
@@ -59,6 +68,28 @@ class PQ3ASRResultStruct(ctypes.Structure):
         ("language", ctypes.c_void_p),
         ("duration_s", ctypes.c_double),
         ("finish_reason", ctypes.c_void_p),
+    ]
+
+
+class PQ3ASRStreamOptionsStruct(ctypes.Structure):
+    _fields_ = [
+        ("sample_rate", ctypes.c_uint32),
+        ("language", ctypes.c_char_p),
+        ("prompt", ctypes.c_char_p),
+        ("channel", ctypes.c_int32),
+        ("chunk_size_sec", ctypes.c_float),
+        ("unfixed_chunk_num", ctypes.c_uint32),
+        ("unfixed_token_num", ctypes.c_uint32),
+    ]
+
+
+class PQ3ASRStreamUpdateStruct(ctypes.Structure):
+    _fields_ = [
+        ("text", ctypes.c_void_p),
+        ("delta", ctypes.c_void_p),
+        ("committed_text", ctypes.c_void_p),
+        ("language", ctypes.c_void_p),
+        ("is_final", ctypes.c_int32),
     ]
 
 
@@ -118,13 +149,19 @@ def load_library() -> ctypes.CDLL:
     lib.pq3asr_default_options.argtypes = []
     lib.pq3asr_default_options.restype = PQ3ASROptionsStruct
 
-    lib.pq3asr_create.argtypes = [
-        ctypes.c_char_p,
+    lib.pq3asr_default_load_options.argtypes = []
+    lib.pq3asr_default_load_options.restype = PQ3ASRLoadOptionsStruct
+
+    lib.pq3asr_default_stream_options.argtypes = []
+    lib.pq3asr_default_stream_options.restype = PQ3ASRStreamOptionsStruct
+
+    lib.pq3asr_create_ex.argtypes = [
+        ctypes.POINTER(PQ3ASRLoadOptionsStruct),
         ctypes.c_void_p,
         ctypes.POINTER(ctypes.c_void_p),
         ctypes.POINTER(PQ3ASRErrorStruct),
     ]
-    lib.pq3asr_create.restype = ctypes.c_int
+    lib.pq3asr_create_ex.restype = ctypes.c_int
 
     lib.pq3asr_destroy.argtypes = [ctypes.c_void_p]
     lib.pq3asr_destroy.restype = None
@@ -192,6 +229,37 @@ def load_library() -> ctypes.CDLL:
     lib.pq3asr_audio_free.argtypes = [ctypes.POINTER(ctypes.c_float)]
     lib.pq3asr_audio_free.restype = None
 
+    lib.pq3asr_stream_create.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(PQ3ASRStreamOptionsStruct),
+        ctypes.POINTER(ctypes.c_void_p),
+        ctypes.POINTER(PQ3ASRErrorStruct),
+    ]
+    lib.pq3asr_stream_create.restype = ctypes.c_int
+
+    lib.pq3asr_stream_feed.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_float),
+        ctypes.c_size_t,
+        ctypes.c_uint32,
+        ctypes.POINTER(PQ3ASRStreamUpdateStruct),
+        ctypes.POINTER(PQ3ASRErrorStruct),
+    ]
+    lib.pq3asr_stream_feed.restype = ctypes.c_int
+
+    lib.pq3asr_stream_finish.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(PQ3ASRResultStruct),
+        ctypes.POINTER(PQ3ASRErrorStruct),
+    ]
+    lib.pq3asr_stream_finish.restype = ctypes.c_int
+
+    lib.pq3asr_stream_destroy.argtypes = [ctypes.c_void_p]
+    lib.pq3asr_stream_destroy.restype = None
+
+    lib.pq3asr_stream_update_free.argtypes = [ctypes.POINTER(PQ3ASRStreamUpdateStruct)]
+    lib.pq3asr_stream_update_free.restype = None
+
     lib.pq3asr_result_free.argtypes = [ctypes.POINTER(PQ3ASRResultStruct)]
     lib.pq3asr_result_free.restype = None
 
@@ -223,7 +291,7 @@ def raise_for_status(lib: ctypes.CDLL, status: int, err: PQ3ASRErrorStruct) -> N
         lib.pq3asr_error_free(ctypes.byref(err))
 
     if status in (PQ3ASR_ERR_INVALID_ARG, PQ3ASR_ERR_AUDIO_TOO_LONG):
-        raise InvalidInputError(msg)
+        raise InputError(msg)
     if status == PQ3ASR_ERR_UNSUPPORTED:
         raise UnsupportedFeatureError(msg)
     if status == PQ3ASR_ERR_MODEL_LOAD:

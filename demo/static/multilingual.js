@@ -230,30 +230,37 @@ copyBtn.addEventListener('click', async () => {
   }
 });
 
-function populateLanguageOptions(items) {
+function populateLanguageOptions(languages) {
   const autoOpt = document.createElement('option');
   autoOpt.value = '';
   autoOpt.textContent = 'Auto (detect language)';
   const seen = new Set();
   const options = [];
-  for (const item of items) {
-    if (item.language && !seen.has(item.language)) {
-      seen.add(item.language);
+  for (const entry of languages) {
+    const lang = typeof entry === 'string' ? entry : entry && entry.language;
+    if (lang && !seen.has(lang)) {
+      seen.add(lang);
       const opt = document.createElement('option');
-      opt.value = item.language;
-      opt.textContent = item.language;
+      opt.value = lang;
+      opt.textContent = lang;
       options.push(opt);
     }
   }
   langSelect.replaceChildren(autoOpt, ...options);
 }
 
-fetch('/api/multilingual').then(r => {
-  if (!r.ok) throw new Error('Could not load built-in language samples');
-  return r.json();
-}).then(items => {
+Promise.all([
+  fetch('/api/multilingual').then(r => {
+    if (!r.ok) throw new Error('Could not load built-in language samples');
+    return r.json();
+  }),
+  fetch('/api/health').then(r => (r.ok ? r.json() : null)).catch(() => null),
+]).then(([items, health]) => {
   catalog = items;
-  populateLanguageOptions(items);
+  const supported = Array.isArray(health && health.supported_languages) && health.supported_languages.length
+    ? health.supported_languages
+    : items;
+  populateLanguageOptions(supported);
   pillsBox.replaceChildren(...items.map(item => {
     const btn = document.createElement('button');
     btn.type = 'button';

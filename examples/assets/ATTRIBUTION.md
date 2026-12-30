@@ -5,7 +5,7 @@ All audio files in this directory are publicly redistributable under open licens
 | File | Language | Source | License |
 | --- | --- | --- | --- |
 | `zh_short.wav` | Chinese | AISHELL-1 (`BAC009S0764W0121.wav`) | Apache-2.0 |
-| `en_short.wav` | English | John F. Kennedy Inaugural Address (1961), via `ggml-org/whisper.cpp` `samples/jfk.wav` | Public Domain |
+| `en_short.wav` | English | John F. Kennedy Inaugural Address (1961) | Public Domain |
 | `ja_short.wav` | Japanese | `k2-fsa/sherpa-onnx` SenseVoice `test_wavs/ja.wav` | Apache-2.0 |
 | `yue_short.wav` | Cantonese | `k2-fsa/sherpa-onnx` SenseVoice `test_wavs/yue.wav` | Apache-2.0 |
 | `long_audio.wav` | English | Concatenation of `QwenLM/Qwen3-ASR` `asr_en.wav` (Apache-2.0) and `jfk.wav` (Public Domain) | Apache-2.0 / Public Domain |

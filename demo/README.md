@@ -11,7 +11,10 @@ Complete [Install](../README.md#1-install) and [Get the model](../README.md#2-ge
 From the Demo root in the activated environment:
 
 ```bash
-bash demo/run.sh --port 8000
+bash demo/run.sh \
+  --model-file models/targets/pnpu/Qwen3-ASR-1.7B-Q4_K_M.pnpu \
+  --mmproj-file models/targets/pnpu/mmproj-Qwen3-ASR-1.7B-Q8_0.pnpu \
+  --port 8000
 ```
 
 Open `http://<device-ip>:8000/` in a browser. Stop the server with `Ctrl+C`.
@@ -28,7 +31,7 @@ Open `http://<device-ip>:8000/` in a browser. Stop the server with `Ctrl+C`.
 
 - **Built-in 7-language clips.** Includes one speech clip (≤ 20 s) each for Chinese, English, Japanese, Korean, French, German, and Spanish. Clicking a language sample loads it into the preview player without starting transcription.
 - **Custom audio.** Click **Upload audio (≤ 20 s)** to preview and transcribe your own audio clip.
-- **Language and metrics.** Choose **Auto** or one of the 7 languages (Chinese, English, Japanese, Korean, French, German, Spanish), then click **Transcribe** to view the detected language, transcript, model inference time, and model inference RTF.
+- **Language and metrics.** Choose **Auto** or one of the 8 supported languages (Chinese, English, Cantonese, Japanese, Korean, French, German, Spanish), then click **Transcribe** to view the detected language, transcript, model inference time, and model inference RTF.
 
 ## Batch (`/batch`)
 
@@ -42,7 +45,10 @@ Open `http://<device-ip>:8000/` in a browser. Stop the server with `Ctrl+C`.
 | --- | --- | --- |
 | `--port` | `8000` | HTTP port |
 | `--host` | `0.0.0.0` | Bind address |
-| `--model` / `--models` | `models` | Model directory containing `models.json` |
+| `--model-file` | *(required)* | Encrypted `.pnpu` LM model file |
+| `--mmproj-file` | *(required)* | Encrypted `.pnpu` audio encoder file |
+| `--load-threads` | `3` | Parallel initialization threads |
+| `--no-async-init` | `false` | Disable parallel initialization |
 | `--vad-model` | `examples/assets/silero_vad.onnx` | Silero VAD ONNX model path |
 | `--initial-s` | `1.0` | Seconds before first preview update (`0.32–8.0`) |
 | `--refresh-s` | `1.0` | Seconds between subsequent preview updates (`0.32–8.0`) |
